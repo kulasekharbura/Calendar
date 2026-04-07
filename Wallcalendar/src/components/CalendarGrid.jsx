@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import {
   format,
   addDays,
@@ -11,6 +11,7 @@ import {
   isWithinInterval,
   isAfter,
   isBefore,
+  isSunday,
 } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -26,21 +27,70 @@ const CalendarGrid = ({
   onPrevMonth,
   setActivePeriodId,
 }) => {
+  // --- OFFLINE .ICS HOLIDAY PARSER ---
+  const [holidays, setHolidays] = useState({});
+
+  useEffect(() => {
+    const fetchIcsHolidays = async () => {
+      try {
+        const response = await fetch("/indcal.ics");
+
+        if (!response.ok) {
+          throw new Error("Could not find indcal.ics in public directory");
+        }
+
+        const icsText = await response.text();
+        const lines = icsText.split(/\r?\n/);
+
+        const holidayMap = {};
+        let tempDate = "";
+        let tempName = "";
+
+        // Parse .ics text line by line
+        lines.forEach((rawLine) => {
+          const line = rawLine.trim();
+
+          if (line.startsWith("DTSTART")) {
+            const dateString = line.split(":")[1]?.trim();
+            if (dateString && dateString.length >= 8) {
+              // Format as "YYYY-MM-DD"
+              tempDate = `${dateString.substring(0, 4)}-${dateString.substring(4, 6)}-${dateString.substring(6, 8)}`;
+            }
+          } else if (line.startsWith("SUMMARY")) {
+            tempName = line.split(":")[1]?.trim();
+          } else if (line.startsWith("END:VEVENT")) {
+            if (tempDate && tempName) {
+              if (holidayMap[tempDate]) {
+                holidayMap[tempDate] += `, ${tempName}`;
+              } else {
+                holidayMap[tempDate] = tempName;
+              }
+            }
+            tempDate = "";
+            tempName = "";
+          }
+        });
+
+        setHolidays(holidayMap);
+      } catch (error) {
+        console.error("Failed to parse holidays:", error);
+      }
+    };
+
+    fetchIcsHolidays();
+  }, []);
+
+  // --- CALENDAR MATH ---
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(monthStart);
-
-  // Start weeks on Monday
   const startDateOfWeek = startOfWeek(monthStart, { weekStartsOn: 1 });
   const endDateOfWeek = endOfWeek(monthEnd, { weekStartsOn: 1 });
 
   const handleDateClick = (clickedDate) => {
-    // 1. If no start date is selected, start drafting a new period
     if (!draftPeriod.start) {
       setDraftPeriod({ start: clickedDate, end: null });
       setActivePeriodId(null);
-    }
-    // 2. If start date exists but no end date, finish the draft
-    else if (draftPeriod.start && !draftPeriod.end) {
+    } else if (draftPeriod.start && !draftPeriod.end) {
       if (isBefore(clickedDate, draftPeriod.start)) {
         setDraftPeriod({ start: clickedDate, end: null });
       } else {
@@ -71,6 +121,7 @@ const CalendarGrid = ({
     return false;
   };
 
+  // --- GRID RENDERING ---
   const rows = [];
   let days = [];
   let day = startDateOfWeek;
@@ -81,15 +132,22 @@ const CalendarGrid = ({
       const dayPeriods = getPeriodsForDay(cloneDay);
       const isDrafting = isDayInDraft(cloneDay);
       const isCurrentMonth = isSameMonth(cloneDay, monthStart);
+      const isSun = isSunday(cloneDay);
+
+      const formattedDate = format(cloneDay, "yyyy-MM-dd");
+      const holidayName = holidays[formattedDate];
 
       days.push(
         <div
-          className={`day-cell ${!isCurrentMonth ? "disabled" : ""} ${isDrafting ? "drafting" : ""}`}
+          title={holidayName || ""}
+          className={`day-cell ${!isCurrentMonth ? "disabled" : ""} ${isDrafting ? "drafting" : ""} ${isSun ? "sunday-cell" : ""}`}
           key={cloneDay.toString()}
           onClick={() => isCurrentMonth && handleDateClick(cloneDay)}
           onMouseEnter={() => setHoverDate(cloneDay)}
           onMouseLeave={() => setHoverDate(null)}
         >
+          {holidayName && <div className="holiday-dot"></div>}
+
           <span className="date-number">{format(cloneDay, "d")}</span>
 
           <div className="period-indicators">
@@ -102,7 +160,7 @@ const CalendarGrid = ({
                   e.stopPropagation();
                   setActivePeriodId(p.id);
                 }}
-                title="Click to view notes"
+                title={`View notes for this period`}
               />
             ))}
           </div>
@@ -111,7 +169,7 @@ const CalendarGrid = ({
       day = addDays(day, 1);
     }
     rows.push(
-      <div className="grid-row" key={day}>
+      <div className="grid-row" key={day.toString()}>
         {days}
       </div>,
     );
@@ -135,7 +193,10 @@ const CalendarGrid = ({
       </div>
       <div className="weekdays-row">
         {weekDays.map((wd) => (
-          <div key={wd} className="weekday">
+          <div
+            key={wd}
+            className={`weekday ${wd === "SUN" ? "sunday-header" : ""}`}
+          >
             {wd}
           </div>
         ))}

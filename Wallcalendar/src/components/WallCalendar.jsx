@@ -5,22 +5,16 @@ import CalendarGrid from "./CalendarGrid";
 import NotesPanel from "./NotesPanel";
 import "./WallCalendar.css";
 
-// Two distinct palettes so periods always look great on their respective backgrounds
-const LIGHT_PERIOD_COLORS = [
-  "#0ea5e9",
-  "#10b981",
-  "#06b6d4",
-  "#6366f1",
-  "#14b8a6",
-  "#3b82f6",
-];
-const DARK_PERIOD_COLORS = [
-  "#ef4444",
-  "#f97316",
-  "#f59e0b",
-  "#84cc16",
-  "#ec4899",
-  "#8b5cf6",
+// Unified vibrant palette used across both Light and Dark themes
+const UNIFIED_PERIOD_COLORS = [
+  "#0ea5e9", // Light Blue
+  "#ef4444", // Red
+  "#10b981", // Emerald Green
+  "#f97316", // Orange
+  "#8b5cf6", // Purple
+  "#06b6d4", // Cyan
+  "#ec4899", // Pink
+  "#eab308", // Yellow/Gold
 ];
 
 const WallCalendar = () => {
@@ -65,15 +59,15 @@ const WallCalendar = () => {
 
   const createNewPeriod = (start, end) => {
     const newId = Date.now().toString();
-    const activeColors =
-      theme === "dark" ? DARK_PERIOD_COLORS : LIGHT_PERIOD_COLORS;
-    const colorIndex = periods.length % activeColors.length;
+
+    // Always use the unified palette, cycling through the colors
+    const colorIndex = periods.length % UNIFIED_PERIOD_COLORS.length;
 
     const newPeriod = {
       id: newId,
       start: start,
       end: end,
-      color: activeColors[colorIndex],
+      color: UNIFIED_PERIOD_COLORS[colorIndex],
       notes: "",
     };
 

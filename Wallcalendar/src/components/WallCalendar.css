@@ -8,7 +8,6 @@
 }
 
 :root {
-  /* LIGHT THEME (Blue Accent) */
   --bg-wrapper: #f0f4f8;
   --bg-container: white;
   --bg-sidebar: #fafafa;
@@ -32,14 +31,13 @@
 }
 
 [data-theme="dark"] {
-  /* DARK THEME (Red Accent) */
   --bg-wrapper: #0f1115;
   --bg-container: #1e2028;
   --bg-sidebar: #16181d;
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
   --text-muted-light: #64748b;
-  --accent-primary: #ef4444; /* Bold Red */
+  --accent-primary: #ef4444;
   --border-subtle: #334155;
   --hover-bg: #2d3748;
   --drafting-bg: #2d3748;
@@ -68,9 +66,6 @@
   transition: background-color 0.3s ease;
 }
 
-/* =========================================
-   2. MAIN CALENDAR CONTAINER
-   ========================================= */
 .calendar-container {
   display: flex;
   flex-direction: row;
@@ -94,9 +89,6 @@
   height: 100%;
 }
 
-/* =========================================
-   3. HERO SECTION & TOGGLE SWITCH
-   ========================================= */
 .hero-section {
   position: relative;
   flex: 0.8;
@@ -157,7 +149,6 @@ input:checked + .slider {
   background-color: rgba(0, 0, 0, 0.6);
   border-color: rgba(255, 255, 255, 0.2);
 }
-
 input:checked + .slider:before {
   transform: translateX(30px);
 }
@@ -166,12 +157,10 @@ input:checked + .slider:before {
   color: #f59e0b;
   z-index: 1;
 }
-
 .icon-dark {
   color: #94a3b8;
   z-index: 1;
 }
-
 input:checked + .slider .icon-dark {
   color: #f8fafc;
 }
@@ -181,14 +170,12 @@ input:checked + .slider .icon-dark {
   height: 100%;
   overflow: hidden;
 }
-
 .hero-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform 0.6s ease;
 }
-
 .hero-section:hover .hero-image {
   transform: scale(1.05);
 }
@@ -211,7 +198,6 @@ input:checked + .slider .icon-dark {
   color: var(--text-muted);
   font-weight: 500;
 }
-
 .hero-month {
   margin: 0;
   font-size: 1.6rem;
@@ -245,7 +231,6 @@ input:checked + .slider .icon-dark {
   font-size: 1.1rem;
   color: var(--text-main);
 }
-
 .nav-btn {
   background: none;
   border: none;
@@ -260,7 +245,6 @@ input:checked + .slider .icon-dark {
     background 0.2s,
     color 0.2s;
 }
-
 .nav-btn:hover {
   background: var(--hover-bg);
   color: var(--accent-primary);
@@ -275,6 +259,16 @@ input:checked + .slider .icon-dark {
   color: var(--text-muted-light);
   margin-bottom: 5px;
   flex-shrink: 0;
+}
+.weekday.sunday-header {
+  color: #ef4444;
+}
+.day-cell.sunday-cell .date-number {
+  color: #ef4444;
+}
+.day-cell.disabled.sunday-cell .date-number {
+  color: #ef4444;
+  opacity: 0.4;
 }
 
 .days-grid {
@@ -331,22 +325,38 @@ input:checked + .slider .icon-dark {
   color: var(--text-main);
   margin-bottom: 4px;
 }
-
 .day-cell:not(.disabled):hover {
   background-color: var(--hover-bg);
   border-radius: 8px;
 }
-
 .day-cell.disabled .date-number {
   color: var(--disabled-text);
 }
-
 .day-cell.drafting {
   background-color: var(--drafting-bg);
   border-radius: 8px;
 }
 .day-cell.drafting .date-number {
   background-color: var(--drafting-num-bg);
+}
+
+/* =========================================
+   HOLIDAY MARKER
+   ========================================= */
+.holiday-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  background-color: #eab308;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  z-index: 1;
+}
+
+.day-cell.disabled .holiday-dot {
+  opacity: 0.4;
 }
 
 .period-indicators {
@@ -356,7 +366,6 @@ input:checked + .slider .icon-dark {
   width: 80%;
   align-items: center;
 }
-
 .period-bar {
   height: 5px;
   width: 100%;
@@ -366,7 +375,6 @@ input:checked + .slider .icon-dark {
     transform 0.1s,
     opacity 0.2s;
 }
-
 .period-bar:hover {
   transform: scaleY(1.5);
   opacity: 0.9;
@@ -405,7 +413,6 @@ input:checked + .slider .icon-dark {
   flex-direction: column;
   flex: 1;
 }
-
 .notes-panel h3 {
   margin-top: 0;
   margin-bottom: 15px;
@@ -435,7 +442,6 @@ input:checked + .slider .icon-dark {
     background-color 0.3s ease;
   color: var(--text-main);
 }
-
 .notes-textarea:focus {
   border-color: var(--accent-primary);
   background-color: var(--bg-container);
@@ -447,7 +453,6 @@ input:checked + .slider .icon-dark {
   justify-content: flex-end;
   color: var(--text-muted-light);
 }
-
 .back-btn {
   background: none;
   border: none;
@@ -462,7 +467,6 @@ input:checked + .slider .icon-dark {
   font-size: 0.9rem;
   transition: color 0.2s;
 }
-
 .back-btn:hover {
   color: var(--accent-primary);
 }
@@ -472,7 +476,6 @@ input:checked + .slider .icon-dark {
   padding-left: 12px;
   margin-bottom: 20px;
 }
-
 .period-dates {
   margin: 0;
   color: var(--text-muted);
@@ -492,7 +495,6 @@ input:checked + .slider .icon-dark {
   border-radius: 6px;
   transition: background 0.2s;
 }
-
 .delete-btn:hover {
   background: var(--delete-hover-bg);
 }

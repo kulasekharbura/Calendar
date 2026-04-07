@@ -2,13 +2,16 @@ import React from "react";
 import { format } from "date-fns";
 import { Moon, Sun } from "lucide-react";
 
+// 1. Import your local images from the assets folder
+// Note: Ensure the file extensions (.png or .jpg) match exactly what you saved!
+import heroLight from "../assets/hero-light.avif";
+import heroDark from "../assets/hero-dark.avif";
+
 const HeroSection = ({ currentMonth, theme, setTheme }) => {
   const isDark = theme === "dark";
 
-  // Swap the image based on the active theme
-  const heroImgUrl = isDark
-    ? "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&q=80&w=1200" // New working Dark Red/Orange Mountains
-    : "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&q=80&w=1200"; // Light Blue Snowy Mountains
+  // 2. Swap the image using your local imported variables
+  const heroImgUrl = isDark ? heroDark : heroLight;
 
   return (
     <div className="hero-section">
