@@ -37,28 +37,24 @@ const CalendarGrid = ({
     // 1. If no start date is selected, start drafting a new period
     if (!draftPeriod.start) {
       setDraftPeriod({ start: clickedDate, end: null });
-      setActivePeriodId(null); // Switch to month view while dragging
+      setActivePeriodId(null);
     }
     // 2. If start date exists but no end date, finish the draft
     else if (draftPeriod.start && !draftPeriod.end) {
       if (isBefore(clickedDate, draftPeriod.start)) {
-        // If they click backwards in time, reset the start date
         setDraftPeriod({ start: clickedDate, end: null });
       } else {
-        // Valid end date selected, create the period
         createNewPeriod(draftPeriod.start, clickedDate);
       }
     }
   };
 
-  // Find all saved periods that this specific day falls inside
   const getPeriodsForDay = (day) => {
     return periods.filter((p) =>
       isWithinInterval(day, { start: p.start, end: p.end }),
     );
   };
 
-  // Check if a day is actively being hovered over during a selection drag
   const isDayInDraft = (day) => {
     if (draftPeriod.start && isSameDay(day, draftPeriod.start)) return true;
     if (
@@ -96,7 +92,6 @@ const CalendarGrid = ({
         >
           <span className="date-number">{format(cloneDay, "d")}</span>
 
-          {/* Render the overlapping indicator bars beneath the number */}
           <div className="period-indicators">
             {dayPeriods.map((p) => (
               <div
@@ -104,8 +99,8 @@ const CalendarGrid = ({
                 className="period-bar"
                 style={{ backgroundColor: p.color }}
                 onClick={(e) => {
-                  e.stopPropagation(); // Prevent triggering a new date selection
-                  setActivePeriodId(p.id); // Open notes for this specific period
+                  e.stopPropagation();
+                  setActivePeriodId(p.id);
                 }}
                 title="Click to view notes"
               />

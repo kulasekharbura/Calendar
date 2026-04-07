@@ -5,8 +5,8 @@ import CalendarGrid from "./CalendarGrid";
 import NotesPanel from "./NotesPanel";
 import "./WallCalendar.css";
 
-// Eye-friendly, cooling color palette for different periods
-const PERIOD_COLORS = [
+// Two distinct palettes so periods always look great on their respective backgrounds
+const LIGHT_PERIOD_COLORS = [
   "#0ea5e9",
   "#10b981",
   "#06b6d4",
@@ -14,18 +14,29 @@ const PERIOD_COLORS = [
   "#14b8a6",
   "#3b82f6",
 ];
+const DARK_PERIOD_COLORS = [
+  "#ef4444",
+  "#f97316",
+  "#f59e0b",
+  "#84cc16",
+  "#ec4899",
+  "#8b5cf6",
+];
 
 const WallCalendar = () => {
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
-  // State for drawing a new period on the grid
+  // Theme State
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem("calendarTheme") || "light";
+  });
+
+  // Period Selection State
   const [draftPeriod, setDraftPeriod] = useState({ start: null, end: null });
   const [hoverDate, setHoverDate] = useState(null);
-
-  // State to track which period's notes we are viewing (null = Month view)
   const [activePeriodId, setActivePeriodId] = useState(null);
 
-  // Load periods and notes from local storage, handling Date parsing
+  // Data State (Periods & Notes)
   const [periods, setPeriods] = useState(() => {
     const saved = localStorage.getItem("calendarPeriods");
     if (saved) {
@@ -42,40 +53,45 @@ const WallCalendar = () => {
     return localStorage.getItem("calendarMonthNotes") || "";
   });
 
-  // Auto-save to localStorage whenever data changes
+  // Auto-save Theme, Periods, and Notes
   useEffect(() => {
+    localStorage.setItem("calendarTheme", theme);
     localStorage.setItem("calendarPeriods", JSON.stringify(periods));
     localStorage.setItem("calendarMonthNotes", monthNotes);
-  }, [periods, monthNotes]);
+  }, [theme, periods, monthNotes]);
 
   const handleNextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
   const handlePrevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
 
-  // Finalize the drafted period and save it
   const createNewPeriod = (start, end) => {
     const newId = Date.now().toString();
-    const colorIndex = periods.length % PERIOD_COLORS.length;
+    const activeColors =
+      theme === "dark" ? DARK_PERIOD_COLORS : LIGHT_PERIOD_COLORS;
+    const colorIndex = periods.length % activeColors.length;
 
     const newPeriod = {
       id: newId,
       start: start,
       end: end,
-      color: PERIOD_COLORS[colorIndex],
-      notes: "", // Start with empty notes for this specific period
+      color: activeColors[colorIndex],
+      notes: "",
     };
 
     setPeriods([...periods, newPeriod]);
     setDraftPeriod({ start: null, end: null });
     setHoverDate(null);
-    setActivePeriodId(newId); // Immediately open the notes panel for this new period
+    setActivePeriodId(newId);
   };
 
   return (
-    <div className="calendar-wrapper">
+    <div className="calendar-wrapper" data-theme={theme}>
       <div className="calendar-container">
-        {/* Left Side: Hero Image and Grid */}
         <div className="calendar-main">
-          <HeroSection currentMonth={currentMonth} />
+          <HeroSection
+            currentMonth={currentMonth}
+            theme={theme}
+            setTheme={setTheme}
+          />
           <CalendarGrid
             currentMonth={currentMonth}
             periods={periods}
@@ -90,7 +106,6 @@ const WallCalendar = () => {
           />
         </div>
 
-        {/* Right Side: Dynamic Notes Panel */}
         <div className="calendar-sidebar">
           <NotesPanel
             monthNotes={monthNotes}

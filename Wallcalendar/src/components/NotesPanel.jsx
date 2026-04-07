@@ -12,7 +12,6 @@ const NotesPanel = ({
 }) => {
   const activePeriod = periods.find((p) => p.id === activePeriodId);
 
-  // Update notes for the actively selected period
   const handlePeriodNoteChange = (e) => {
     const updatedPeriods = periods.map((p) =>
       p.id === activePeriodId ? { ...p, notes: e.target.value } : p,
@@ -20,13 +19,11 @@ const NotesPanel = ({
     setPeriods(updatedPeriods);
   };
 
-  // Delete the currently active period
   const handleDeletePeriod = () => {
     setPeriods(periods.filter((p) => p.id !== activePeriodId));
-    setActivePeriodId(null); // Return to month view after deleting
+    setActivePeriodId(null);
   };
 
-  // UI for a specific selected period
   if (activePeriodId && activePeriod) {
     return (
       <div className="notes-panel period-view">
@@ -61,7 +58,6 @@ const NotesPanel = ({
     );
   }
 
-  // Default UI: General Month View
   return (
     <div className="notes-panel">
       <h3>Month Notes</h3>
