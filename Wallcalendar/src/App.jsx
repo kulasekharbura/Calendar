@@ -1,9 +1,7 @@
-import "./App.css";
+import WallCalendar from "./components/WallCalendar";
 
 function App() {
-  return (
-    <div className="app-container">{/* Calendar Component will go here */}</div>
-  );
+  return <WallCalendar />;
 }
 
 export default App;
