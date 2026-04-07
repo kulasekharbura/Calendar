@@ -16,107 +16,101 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const CalendarGrid = ({
   currentMonth,
-  startDate,
-  setStartDate,
-  endDate,
-  setEndDate,
+  periods,
+  draftPeriod,
+  setDraftPeriod,
   hoverDate,
   setHoverDate,
+  createNewPeriod,
   onNextMonth,
   onPrevMonth,
+  setActivePeriodId,
 }) => {
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(monthStart);
 
-  // Set weekStartsOn: 1 to make Monday the first day of the week
+  // Start weeks on Monday
   const startDateOfWeek = startOfWeek(monthStart, { weekStartsOn: 1 });
   const endDateOfWeek = endOfWeek(monthEnd, { weekStartsOn: 1 });
 
-  const dateFormat = "d";
+  const handleDateClick = (clickedDate) => {
+    // 1. If no start date is selected, start drafting a new period
+    if (!draftPeriod.start) {
+      setDraftPeriod({ start: clickedDate, end: null });
+      setActivePeriodId(null); // Switch to month view while dragging
+    }
+    // 2. If start date exists but no end date, finish the draft
+    else if (draftPeriod.start && !draftPeriod.end) {
+      if (isBefore(clickedDate, draftPeriod.start)) {
+        // If they click backwards in time, reset the start date
+        setDraftPeriod({ start: clickedDate, end: null });
+      } else {
+        // Valid end date selected, create the period
+        createNewPeriod(draftPeriod.start, clickedDate);
+      }
+    }
+  };
+
+  // Find all saved periods that this specific day falls inside
+  const getPeriodsForDay = (day) => {
+    return periods.filter((p) =>
+      isWithinInterval(day, { start: p.start, end: p.end }),
+    );
+  };
+
+  // Check if a day is actively being hovered over during a selection drag
+  const isDayInDraft = (day) => {
+    if (draftPeriod.start && isSameDay(day, draftPeriod.start)) return true;
+    if (
+      draftPeriod.start &&
+      !draftPeriod.end &&
+      hoverDate &&
+      isAfter(hoverDate, draftPeriod.start)
+    ) {
+      return isWithinInterval(day, {
+        start: draftPeriod.start,
+        end: hoverDate,
+      });
+    }
+    return false;
+  };
+
   const rows = [];
   let days = [];
   let day = startDateOfWeek;
-  let formattedDate = "";
-
-  const handleDateClick = (clickedDate) => {
-    // 1. If no start date, or we already have a full range, reset to new start date
-    if (!startDate || (startDate && endDate)) {
-      setStartDate(clickedDate);
-      setEndDate(null);
-    }
-    // 2. If we have a start date but no end date
-    else if (startDate && !endDate) {
-      if (isBefore(clickedDate, startDate)) {
-        // If they clicked a date before the start date, make IT the new start date
-        setStartDate(clickedDate);
-      } else {
-        // Otherwise, successfully set the end date
-        setEndDate(clickedDate);
-      }
-    }
-  };
-
-  const getDayClassNames = (currentDay) => {
-    let classes = "day-cell ";
-
-    if (!isSameMonth(currentDay, monthStart)) {
-      classes += "disabled ";
-    } else {
-      if (startDate && isSameDay(currentDay, startDate))
-        classes += "start-date selected ";
-      if (endDate && isSameDay(currentDay, endDate))
-        classes += "end-date selected ";
-
-      // Fill the days in between start and end
-      if (
-        startDate &&
-        endDate &&
-        isWithinInterval(currentDay, { start: startDate, end: endDate })
-      ) {
-        if (
-          !isSameDay(currentDay, startDate) &&
-          !isSameDay(currentDay, endDate)
-        ) {
-          classes += "in-range ";
-        }
-      }
-
-      // Dynamic hover highlighting
-      if (
-        startDate &&
-        !endDate &&
-        hoverDate &&
-        isAfter(hoverDate, startDate) &&
-        isWithinInterval(currentDay, { start: startDate, end: hoverDate })
-      ) {
-        if (
-          !isSameDay(currentDay, startDate) &&
-          !isSameDay(currentDay, hoverDate)
-        ) {
-          classes += "hover-range ";
-        }
-        if (isSameDay(currentDay, hoverDate)) {
-          classes += "end-date-hover ";
-        }
-      }
-    }
-    return classes;
-  };
 
   while (day <= endDateOfWeek) {
     for (let i = 0; i < 7; i++) {
-      formattedDate = format(day, dateFormat);
       const cloneDay = day;
+      const dayPeriods = getPeriodsForDay(cloneDay);
+      const isDrafting = isDayInDraft(cloneDay);
+      const isCurrentMonth = isSameMonth(cloneDay, monthStart);
 
       days.push(
         <div
-          className={getDayClassNames(cloneDay)}
-          key={day}
-          onClick={() => handleDateClick(cloneDay)}
+          className={`day-cell ${!isCurrentMonth ? "disabled" : ""} ${isDrafting ? "drafting" : ""}`}
+          key={cloneDay.toString()}
+          onClick={() => isCurrentMonth && handleDateClick(cloneDay)}
           onMouseEnter={() => setHoverDate(cloneDay)}
           onMouseLeave={() => setHoverDate(null)}
         >
-          <span>{formattedDate}</span>
+          <span className="date-number">{format(cloneDay, "d")}</span>
+
+          {/* Render the overlapping indicator bars beneath the number */}
+          <div className="period-indicators">
+            {dayPeriods.map((p) => (
+              <div
+                key={p.id}
+                className="period-bar"
+                style={{ backgroundColor: p.color }}
+                onClick={(e) => {
+                  e.stopPropagation(); // Prevent triggering a new date selection
+                  setActivePeriodId(p.id); // Open notes for this specific period
+                }}
+                title="Click to view notes"
+              />
+            ))}
+          </div>
         </div>,
       );
       day = addDays(day, 1);

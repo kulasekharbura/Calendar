@@ -5,50 +5,101 @@ import CalendarGrid from "./CalendarGrid";
 import NotesPanel from "./NotesPanel";
 import "./WallCalendar.css";
 
+// Eye-friendly, cooling color palette for different periods
+const PERIOD_COLORS = [
+  "#0ea5e9",
+  "#10b981",
+  "#06b6d4",
+  "#6366f1",
+  "#14b8a6",
+  "#3b82f6",
+];
+
 const WallCalendar = () => {
-  // Track the month currently being viewed on the calendar
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
-  // Track the date range selection
-  const [startDate, setStartDate] = useState(null);
-  const [endDate, setEndDate] = useState(null);
+  // State for drawing a new period on the grid
+  const [draftPeriod, setDraftPeriod] = useState({ start: null, end: null });
   const [hoverDate, setHoverDate] = useState(null);
 
-  // Load notes from localStorage on initial render, default to empty string
-  const [notes, setNotes] = useState(() => {
-    return localStorage.getItem("calendarNotes") || "";
+  // State to track which period's notes we are viewing (null = Month view)
+  const [activePeriodId, setActivePeriodId] = useState(null);
+
+  // Load periods and notes from local storage, handling Date parsing
+  const [periods, setPeriods] = useState(() => {
+    const saved = localStorage.getItem("calendarPeriods");
+    if (saved) {
+      return JSON.parse(saved).map((p) => ({
+        ...p,
+        start: new Date(p.start),
+        end: new Date(p.end),
+      }));
+    }
+    return [];
   });
 
-  // Automatically save notes to localStorage whenever they change
+  const [monthNotes, setMonthNotes] = useState(() => {
+    return localStorage.getItem("calendarMonthNotes") || "";
+  });
+
+  // Auto-save to localStorage whenever data changes
   useEffect(() => {
-    localStorage.setItem("calendarNotes", notes);
-  }, [notes]);
+    localStorage.setItem("calendarPeriods", JSON.stringify(periods));
+    localStorage.setItem("calendarMonthNotes", monthNotes);
+  }, [periods, monthNotes]);
 
   const handleNextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
   const handlePrevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
 
+  // Finalize the drafted period and save it
+  const createNewPeriod = (start, end) => {
+    const newId = Date.now().toString();
+    const colorIndex = periods.length % PERIOD_COLORS.length;
+
+    const newPeriod = {
+      id: newId,
+      start: start,
+      end: end,
+      color: PERIOD_COLORS[colorIndex],
+      notes: "", // Start with empty notes for this specific period
+    };
+
+    setPeriods([...periods, newPeriod]);
+    setDraftPeriod({ start: null, end: null });
+    setHoverDate(null);
+    setActivePeriodId(newId); // Immediately open the notes panel for this new period
+  };
+
   return (
     <div className="calendar-wrapper">
       <div className="calendar-container">
-        {/* Left Side: Image and Dates */}
+        {/* Left Side: Hero Image and Grid */}
         <div className="calendar-main">
           <HeroSection currentMonth={currentMonth} />
           <CalendarGrid
             currentMonth={currentMonth}
-            startDate={startDate}
-            setStartDate={setStartDate}
-            endDate={endDate}
-            setEndDate={setEndDate}
+            periods={periods}
+            draftPeriod={draftPeriod}
+            setDraftPeriod={setDraftPeriod}
             hoverDate={hoverDate}
             setHoverDate={setHoverDate}
+            createNewPeriod={createNewPeriod}
             onNextMonth={handleNextMonth}
             onPrevMonth={handlePrevMonth}
+            setActivePeriodId={setActivePeriodId}
           />
         </div>
 
-        {/* Right Side: Notes */}
+        {/* Right Side: Dynamic Notes Panel */}
         <div className="calendar-sidebar">
-          <NotesPanel notes={notes} setNotes={setNotes} />
+          <NotesPanel
+            monthNotes={monthNotes}
+            setMonthNotes={setMonthNotes}
+            periods={periods}
+            setPeriods={setPeriods}
+            activePeriodId={activePeriodId}
+            setActivePeriodId={setActivePeriodId}
+          />
         </div>
       </div>
     </div>
