@@ -1,12 +1,10 @@
-/* =========================================
-   1. GLOBAL RESET & THEME VARIABLES
-   ========================================= */
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
+/* --- THEME VARIABLES --- */
 :root {
   --bg-wrapper: #f0f4f8;
   --bg-container: white;
@@ -53,6 +51,7 @@
   --delete-hover-bg: #451a1a;
 }
 
+/* --- LAYOUT CONTAINERS --- */
 .calendar-wrapper {
   display: flex;
   justify-content: center;
@@ -72,7 +71,7 @@
   background: var(--bg-container);
   border-radius: 12px;
   box-shadow: 0 10px 30px var(--shadow-color);
-  overflow: hidden;
+  overflow: visible;
   max-width: 1050px;
   width: 100%;
   height: 100%;
@@ -87,14 +86,17 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  overflow: visible;
 }
 
+/* --- HERO SECTION --- */
 .hero-section {
   position: relative;
   flex: 0.8;
   min-height: 220px;
   overflow: hidden;
   border-bottom: 1px solid var(--border-subtle);
+  border-top-left-radius: 12px;
 }
 
 .theme-switch {
@@ -149,6 +151,7 @@ input:checked + .slider {
   background-color: rgba(0, 0, 0, 0.6);
   border-color: rgba(255, 255, 255, 0.2);
 }
+
 input:checked + .slider:before {
   transform: translateX(30px);
 }
@@ -157,10 +160,12 @@ input:checked + .slider:before {
   color: #f59e0b;
   z-index: 1;
 }
+
 .icon-dark {
   color: #94a3b8;
   z-index: 1;
 }
+
 input:checked + .slider .icon-dark {
   color: #f8fafc;
 }
@@ -170,12 +175,14 @@ input:checked + .slider .icon-dark {
   height: 100%;
   overflow: hidden;
 }
+
 .hero-image {
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform 0.6s ease;
 }
+
 .hero-section:hover .hero-image {
   transform: scale(1.05);
 }
@@ -198,6 +205,7 @@ input:checked + .slider .icon-dark {
   color: var(--text-muted);
   font-weight: 500;
 }
+
 .hero-month {
   margin: 0;
   font-size: 1.6rem;
@@ -207,15 +215,14 @@ input:checked + .slider .icon-dark {
   letter-spacing: 1px;
 }
 
-/* =========================================
-   4. CALENDAR GRID & SCROLLING LOGIC
-   ========================================= */
+/* --- CALENDAR GRID & NAVIGATION --- */
 .calendar-grid-container {
   padding: 15px 25px;
   flex: 1.2;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: visible;
 }
 
 .calendar-header {
@@ -231,6 +238,7 @@ input:checked + .slider .icon-dark {
   font-size: 1.1rem;
   color: var(--text-main);
 }
+
 .nav-btn {
   background: none;
   border: none;
@@ -245,6 +253,7 @@ input:checked + .slider .icon-dark {
     background 0.2s,
     color 0.2s;
 }
+
 .nav-btn:hover {
   background: var(--hover-bg);
   color: var(--accent-primary);
@@ -259,25 +268,35 @@ input:checked + .slider .icon-dark {
   color: var(--text-muted-light);
   margin-bottom: 5px;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
+
 .weekday.sunday-header {
   color: #ef4444;
 }
+
 .day-cell.sunday-cell .date-number {
   color: #ef4444;
 }
+
 .day-cell.disabled.sunday-cell .date-number {
   color: #ef4444;
   opacity: 0.4;
 }
 
+/* --- DAY CELLS --- */
 .days-grid {
   flex: 1;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  overflow-x: visible;
   min-height: 0;
   padding-right: 5px;
+  padding-top: 5px;
+  position: relative;
+  z-index: 10;
 }
 
 .days-grid::-webkit-scrollbar {
@@ -325,24 +344,31 @@ input:checked + .slider .icon-dark {
   color: var(--text-main);
   margin-bottom: 4px;
 }
+
 .day-cell:not(.disabled):hover {
   background-color: var(--hover-bg);
   border-radius: 8px;
 }
+
 .day-cell.disabled .date-number {
   color: var(--disabled-text);
 }
+
 .day-cell.drafting {
   background-color: var(--drafting-bg);
   border-radius: 8px;
 }
+
 .day-cell.drafting .date-number {
   background-color: var(--drafting-num-bg);
 }
 
-/* =========================================
-   HOLIDAY MARKER
-   ========================================= */
+.day-cell.disabled.drafting .date-number {
+  color: var(--text-main);
+  opacity: 0.6;
+}
+
+/* --- TOOLTIPS & MARKERS --- */
 .holiday-dot {
   position: absolute;
   top: 6px;
@@ -359,6 +385,63 @@ input:checked + .slider .icon-dark {
   opacity: 0.4;
 }
 
+.custom-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(5px);
+  background-color: var(--bg-container);
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.custom-tooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border-width: 5px;
+  border-style: solid;
+  border-color: var(--bg-container) transparent transparent transparent;
+}
+
+.day-cell:hover .custom-tooltip,
+.day-cell.show-mobile-tooltip .custom-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(-10px);
+}
+
+.grid-row:first-child .custom-tooltip {
+  bottom: auto;
+  top: 100%;
+  transform: translateX(-50%) translateY(-5px);
+}
+
+.grid-row:first-child .custom-tooltip::after {
+  top: auto;
+  bottom: 100%;
+  border-color: transparent transparent var(--bg-container) transparent;
+}
+
+.grid-row:first-child .day-cell:hover .custom-tooltip,
+.grid-row:first-child .day-cell.show-mobile-tooltip .custom-tooltip {
+  transform: translateX(-50%) translateY(10px);
+}
+
+/* --- PERIOD BARS --- */
 .period-indicators {
   display: flex;
   flex-direction: column;
@@ -366,6 +449,7 @@ input:checked + .slider .icon-dark {
   width: 80%;
   align-items: center;
 }
+
 .period-bar {
   height: 5px;
   width: 100%;
@@ -375,14 +459,13 @@ input:checked + .slider .icon-dark {
     transform 0.1s,
     opacity 0.2s;
 }
+
 .period-bar:hover {
   transform: scaleY(1.5);
   opacity: 0.9;
 }
 
-/* =========================================
-   5. SIDEBAR & NOTES PANEL
-   ========================================= */
+/* --- SIDEBAR & NOTES PANEL --- */
 .calendar-sidebar {
   flex: 1;
   background-color: var(--bg-sidebar);
@@ -413,6 +496,7 @@ input:checked + .slider .icon-dark {
   flex-direction: column;
   flex: 1;
 }
+
 .notes-panel h3 {
   margin-top: 0;
   margin-bottom: 15px;
@@ -442,6 +526,7 @@ input:checked + .slider .icon-dark {
     background-color 0.3s ease;
   color: var(--text-main);
 }
+
 .notes-textarea:focus {
   border-color: var(--accent-primary);
   background-color: var(--bg-container);
@@ -453,6 +538,7 @@ input:checked + .slider .icon-dark {
   justify-content: flex-end;
   color: var(--text-muted-light);
 }
+
 .back-btn {
   background: none;
   border: none;
@@ -467,6 +553,7 @@ input:checked + .slider .icon-dark {
   font-size: 0.9rem;
   transition: color 0.2s;
 }
+
 .back-btn:hover {
   color: var(--accent-primary);
 }
@@ -476,6 +563,7 @@ input:checked + .slider .icon-dark {
   padding-left: 12px;
   margin-bottom: 20px;
 }
+
 .period-dates {
   margin: 0;
   color: var(--text-muted);
@@ -495,29 +583,32 @@ input:checked + .slider .icon-dark {
   border-radius: 6px;
   transition: background 0.2s;
 }
+
 .delete-btn:hover {
   background: var(--delete-hover-bg);
 }
 
-/* =========================================
-   6. MOBILE RESPONSIVENESS
-   ========================================= */
+/* --- MOBILE RESPONSIVENESS --- */
 @media (max-width: 768px) {
   .calendar-wrapper {
     height: auto;
     min-height: 100vh;
     overflow: auto;
   }
+
   .calendar-container {
     flex-direction: column;
     height: auto;
     max-height: none;
+    overflow: visible;
   }
+
   .calendar-sidebar {
     border-left: none;
     border-top: 1px solid var(--border-subtle);
     min-height: 350px;
   }
+
   .hero-section {
     height: 180px;
   }

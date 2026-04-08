@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   format,
   addDays,
@@ -27,44 +27,41 @@ const CalendarGrid = ({
   onPrevMonth,
   setActivePeriodId,
 }) => {
-  // --- OFFLINE .ICS HOLIDAY PARSER ---
   const [holidays, setHolidays] = useState({});
+  const [activeMobileTooltip, setActiveMobileTooltip] = useState(null);
+
+  const pressTimerRef = useRef(null);
+  const flipTimeoutRef = useRef(null);
+  const canAutoFlipRef = useRef(true);
 
   useEffect(() => {
     const fetchIcsHolidays = async () => {
       try {
         const response = await fetch("/indcal.ics");
-
-        if (!response.ok) {
-          throw new Error("Could not find indcal.ics in public directory");
-        }
+        if (!response.ok) throw new Error("Local indcal.ics not found");
 
         const icsText = await response.text();
         const lines = icsText.split(/\r?\n/);
-
         const holidayMap = {};
+
         let tempDate = "";
         let tempName = "";
 
-        // Parse .ics text line by line
-        lines.forEach((rawLine) => {
-          const line = rawLine.trim();
+        lines.forEach((line) => {
+          const trimmedLine = line.trim();
 
-          if (line.startsWith("DTSTART")) {
-            const dateString = line.split(":")[1]?.trim();
-            if (dateString && dateString.length >= 8) {
-              // Format as "YYYY-MM-DD"
-              tempDate = `${dateString.substring(0, 4)}-${dateString.substring(4, 6)}-${dateString.substring(6, 8)}`;
+          if (trimmedLine.startsWith("DTSTART")) {
+            const dateStr = trimmedLine.split(":")[1]?.trim();
+            if (dateStr && dateStr.length >= 8) {
+              tempDate = `${dateStr.substring(0, 4)}-${dateStr.substring(4, 6)}-${dateStr.substring(6, 8)}`;
             }
-          } else if (line.startsWith("SUMMARY")) {
-            tempName = line.split(":")[1]?.trim();
-          } else if (line.startsWith("END:VEVENT")) {
+          } else if (trimmedLine.startsWith("SUMMARY")) {
+            tempName = trimmedLine.split(":")[1]?.trim();
+          } else if (trimmedLine.startsWith("END:VEVENT")) {
             if (tempDate && tempName) {
-              if (holidayMap[tempDate]) {
-                holidayMap[tempDate] += `, ${tempName}`;
-              } else {
-                holidayMap[tempDate] = tempName;
-              }
+              holidayMap[tempDate] = holidayMap[tempDate]
+                ? `${holidayMap[tempDate]}, ${tempName}`
+                : tempName;
             }
             tempDate = "";
             tempName = "";
@@ -73,20 +70,72 @@ const CalendarGrid = ({
 
         setHolidays(holidayMap);
       } catch (error) {
-        console.error("Failed to parse holidays:", error);
+        console.error("Holiday parsing failed:", error);
       }
     };
 
     fetchIcsHolidays();
   }, []);
 
-  // --- CALENDAR MATH ---
+  useEffect(() => {
+    return () => {
+      if (flipTimeoutRef.current) clearTimeout(flipTimeoutRef.current);
+      if (pressTimerRef.current) clearTimeout(pressTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    canAutoFlipRef.current = false;
+  }, [currentMonth]);
+
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(monthStart);
   const startDateOfWeek = startOfWeek(monthStart, { weekStartsOn: 1 });
   const endDateOfWeek = endOfWeek(monthEnd, { weekStartsOn: 1 });
 
+  const handleTouchStart = (formattedDate, holidayName) => {
+    if (!holidayName) return;
+    pressTimerRef.current = setTimeout(() => {
+      setActiveMobileTooltip(formattedDate);
+    }, 500);
+  };
+
+  const handleTouchEnd = () => {
+    if (pressTimerRef.current) clearTimeout(pressTimerRef.current);
+    setActiveMobileTooltip(null);
+  };
+
+  const handleMouseEnter = (day) => {
+    setHoverDate(day);
+    if (flipTimeoutRef.current) clearTimeout(flipTimeoutRef.current);
+
+    if (isSameMonth(day, monthStart)) {
+      canAutoFlipRef.current = true;
+    }
+
+    if (draftPeriod.start && !draftPeriod.end && canAutoFlipRef.current) {
+      if (isBefore(day, monthStart)) {
+        flipTimeoutRef.current = setTimeout(() => {
+          canAutoFlipRef.current = false;
+          onPrevMonth();
+        }, 400);
+      } else if (isAfter(day, monthEnd)) {
+        flipTimeoutRef.current = setTimeout(() => {
+          canAutoFlipRef.current = false;
+          onNextMonth();
+        }, 400);
+      }
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setHoverDate(null);
+    if (flipTimeoutRef.current) clearTimeout(flipTimeoutRef.current);
+  };
+
   const handleDateClick = (clickedDate) => {
+    if (flipTimeoutRef.current) clearTimeout(flipTimeoutRef.current);
+
     if (!draftPeriod.start) {
       setDraftPeriod({ start: clickedDate, end: null });
       setActivePeriodId(null);
@@ -121,73 +170,98 @@ const CalendarGrid = ({
     return false;
   };
 
-  // --- GRID RENDERING ---
-  const rows = [];
-  let days = [];
-  let day = startDateOfWeek;
+  const renderGrid = () => {
+    const rows = [];
+    let days = [];
+    let day = startDateOfWeek;
 
-  while (day <= endDateOfWeek) {
-    for (let i = 0; i < 7; i++) {
-      const cloneDay = day;
-      const dayPeriods = getPeriodsForDay(cloneDay);
-      const isDrafting = isDayInDraft(cloneDay);
-      const isCurrentMonth = isSameMonth(cloneDay, monthStart);
-      const isSun = isSunday(cloneDay);
+    while (day <= endDateOfWeek) {
+      for (let i = 0; i < 7; i++) {
+        const cloneDay = day;
+        const dayPeriods = getPeriodsForDay(cloneDay);
+        const isDrafting = isDayInDraft(cloneDay);
+        const isCurrentMonth = isSameMonth(cloneDay, monthStart);
+        const isSun = isSunday(cloneDay);
 
-      const formattedDate = format(cloneDay, "yyyy-MM-dd");
-      const holidayName = holidays[formattedDate];
+        const formattedDate = format(cloneDay, "yyyy-MM-dd");
+        const holidayName = holidays[formattedDate];
+        const isMobileTooltipActive = activeMobileTooltip === formattedDate;
 
-      days.push(
-        <div
-          title={holidayName || ""}
-          className={`day-cell ${!isCurrentMonth ? "disabled" : ""} ${isDrafting ? "drafting" : ""} ${isSun ? "sunday-cell" : ""}`}
-          key={cloneDay.toString()}
-          onClick={() => isCurrentMonth && handleDateClick(cloneDay)}
-          onMouseEnter={() => setHoverDate(cloneDay)}
-          onMouseLeave={() => setHoverDate(null)}
-        >
-          {holidayName && <div className="holiday-dot"></div>}
+        days.push(
+          <div
+            className={`day-cell ${!isCurrentMonth ? "disabled" : ""} ${isDrafting ? "drafting" : ""} ${isSun ? "sunday-cell" : ""} ${isMobileTooltipActive ? "show-mobile-tooltip" : ""}`}
+            key={cloneDay.toString()}
+            onClick={() => isCurrentMonth && handleDateClick(cloneDay)}
+            onMouseEnter={() => handleMouseEnter(cloneDay)}
+            onMouseLeave={handleMouseLeave}
+            onTouchStart={() => handleTouchStart(formattedDate, holidayName)}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchEnd}
+            onTouchMove={handleTouchEnd}
+            onContextMenu={(e) => {
+              if (holidayName) {
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }}
+          >
+            {holidayName && (
+              <>
+                <div className="holiday-dot" />
+                <div className="custom-tooltip">{holidayName}</div>
+              </>
+            )}
 
-          <span className="date-number">{format(cloneDay, "d")}</span>
+            <span className="date-number">{format(cloneDay, "d")}</span>
 
-          <div className="period-indicators">
-            {dayPeriods.map((p) => (
-              <div
-                key={p.id}
-                className="period-bar"
-                style={{ backgroundColor: p.color }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setActivePeriodId(p.id);
-                }}
-                title={`View notes for this period`}
-              />
-            ))}
-          </div>
+            <div className="period-indicators">
+              {dayPeriods.map((p) => (
+                <div
+                  key={p.id}
+                  className="period-bar"
+                  style={{ backgroundColor: p.color }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActivePeriodId(p.id);
+                  }}
+                  title="View period notes"
+                />
+              ))}
+            </div>
+          </div>,
+        );
+        day = addDays(day, 1);
+      }
+      rows.push(
+        <div className="grid-row" key={day.toString()}>
+          {days}
         </div>,
       );
-      day = addDays(day, 1);
+      days = [];
     }
-    rows.push(
-      <div className="grid-row" key={day.toString()}>
-        {days}
-      </div>,
-    );
-    days = [];
-  }
+    return rows;
+  };
 
   const weekDays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
   return (
     <div className="calendar-grid-container">
       <div className="calendar-header">
-        <button onClick={onPrevMonth} className="nav-btn">
+        <button
+          onClick={onPrevMonth}
+          className="nav-btn"
+          aria-label="Previous month"
+        >
           <ChevronLeft size={20} />
         </button>
         <span className="current-month-label">
           {format(currentMonth, "MMMM yyyy")}
         </span>
-        <button onClick={onNextMonth} className="nav-btn">
+        <button
+          onClick={onNextMonth}
+          className="nav-btn"
+          aria-label="Next month"
+        >
           <ChevronRight size={20} />
         </button>
       </div>
@@ -201,7 +275,7 @@ const CalendarGrid = ({
           </div>
         ))}
       </div>
-      <div className="days-grid">{rows}</div>
+      <div className="days-grid">{renderGrid()}</div>
     </div>
   );
 };

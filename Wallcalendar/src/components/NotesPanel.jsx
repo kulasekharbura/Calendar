@@ -10,7 +10,7 @@ const NotesPanel = ({
   activePeriodId,
   setActivePeriodId,
 }) => {
-  const activePeriod = periods.find((p) => p.id === activePeriodId);
+  const activePeriod = periods?.find((p) => p.id === activePeriodId);
 
   const handlePeriodNoteChange = (e) => {
     const updatedPeriods = periods.map((p) =>
@@ -27,7 +27,11 @@ const NotesPanel = ({
   if (activePeriodId && activePeriod) {
     return (
       <div className="notes-panel period-view">
-        <button className="back-btn" onClick={() => setActivePeriodId(null)}>
+        <button
+          className="back-btn"
+          onClick={() => setActivePeriodId(null)}
+          aria-label="Go back to month view"
+        >
           <ArrowLeft size={16} /> Back to Month
         </button>
 
@@ -47,10 +51,15 @@ const NotesPanel = ({
           onChange={handlePeriodNoteChange}
           placeholder="Jot down notes for this specific period..."
           className="notes-textarea"
+          aria-label="Period notes"
         />
 
         <div className="notes-footer">
-          <button className="delete-btn" onClick={handleDeletePeriod}>
+          <button
+            className="delete-btn"
+            onClick={handleDeletePeriod}
+            aria-label="Delete this period"
+          >
             <Trash2 size={14} /> Delete Period
           </button>
         </div>
@@ -61,14 +70,17 @@ const NotesPanel = ({
   return (
     <div className="notes-panel">
       <h3>Month Notes</h3>
+
       <textarea
         value={monthNotes}
         onChange={(e) => setMonthNotes(e.target.value)}
         placeholder="General memos for the entire month..."
         className="notes-textarea"
+        aria-label="Monthly general notes"
       />
+
       <div className="notes-footer">
-        <small>{periods.length} saved periods</small>
+        <small>{periods?.length || 0} saved periods</small>
       </div>
     </div>
   );
