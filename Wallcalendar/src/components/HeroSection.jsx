@@ -1,0 +1,45 @@
+import React from "react";
+import { format } from "date-fns";
+import { Moon, Sun } from "lucide-react";
+
+import heroLight from "../assets/hero-light.avif";
+import heroDark from "../assets/hero-dark.avif";
+
+const HeroSection = ({ currentMonth, theme, setTheme }) => {
+  const isDark = theme === "dark";
+  const heroImgUrl = isDark ? heroDark : heroLight;
+
+  return (
+    <div className="hero-section">
+      <label
+        className="theme-switch"
+        title={`Switch to ${isDark ? "Light" : "Dark"} Mode`}
+      >
+        <input
+          type="checkbox"
+          checked={isDark}
+          onChange={() => setTheme(isDark ? "light" : "dark")}
+        />
+        <span className="slider">
+          <Sun className="icon-light" size={14} />
+          <Moon className="icon-dark" size={14} />
+        </span>
+      </label>
+
+      <div className="hero-image-container">
+        <img
+          src={heroImgUrl}
+          alt="Calendar theme background"
+          className="hero-image"
+        />
+      </div>
+
+      <div className="hero-overlay">
+        <h2 className="hero-year">{format(currentMonth, "yyyy")}</h2>
+        <h1 className="hero-month">{format(currentMonth, "MMMM")}</h1>
+      </div>
+    </div>
+  );
+};
+
+export default HeroSection;
